@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: dafqora-distribution
+    runtime: docker
+    dockerfilePath: ./infra/Dockerfile.render
+    plan: free
+    region: frankfurt
+    healthCheckPath: /actuator/health/readiness
+    autoDeployTrigger: off
+    envVars:
+      - key: DB_URL
+        sync: false
+      - key: DB_APP_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ALLOWED_ORIGINS
+        value: ""
+      - key: PORT
+        value: "10000"

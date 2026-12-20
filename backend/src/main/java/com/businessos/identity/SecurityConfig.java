@@ -81,6 +81,9 @@ public class SecurityConfig {
                     if (apiDocsEnabled) docs.permitAll();
                     else docs.denyAll();
                     auth.requestMatchers("/api/v1/health", "/actuator/health/**").permitAll()
+                        // Packaged Angular shell and documentation only, never the operator console.
+                        .requestMatchers(HttpMethod.GET, "/", "/index.html", "/*.js", "/*.css", "/*.ico",
+                                "/*.svg", "/*.webmanifest", "/guide/**", "/assets/**", "/media/**").permitAll()
                         .requestMatchers(HttpMethod.POST,
                                 "/api/v1/auth/register",
                                 "/api/v1/auth/login",
