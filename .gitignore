@@ -135,3 +135,10 @@ logs/
 *.bak
 *.swp
 *~
+
+# Platform operator: never track setup files, recovery codes or local Python caches.
+operator-secrets*.json
+operator-private/
+__pycache__/
+.venv/
+.pytest_cache/

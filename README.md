@@ -34,3 +34,7 @@ The stack uses Java 21, Spring Boot, Angular, PostgreSQL 17, and Flyway. Verific
 ## Scope
 
 This is a distribution operations system, not a general ledger, retail POS, or manufacturing suite. This version does not include an online payment gateway or Egyptian Tax Authority integration. Public deployment requires separate HTTPS, database-role, backup, and staging checks.
+
+## Optional private operator console
+
+[Set up the operator console](docs/OPERATOR_CONSOLE.md) to manage company access and manual expiry dates separately from customer workspaces. It is not enabled or exposed by the default local stack.

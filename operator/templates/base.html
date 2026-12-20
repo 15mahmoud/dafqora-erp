@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}دفقورا | إدارة المنصة{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='console.css') }}"></head>
+<body><header class="bar"><div><strong>دفقورا</strong><span>إدارة المنصة</span></div>
+{% if session.get('operator_session') %}
+<form method="post" action="{{ url_for('logout') }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="secondary">تسجيل الخروج</button></form>
+{% endif %}</header>
+<main>{% block body %}{% endblock %}</main></body></html>

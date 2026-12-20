@@ -1,0 +1,19 @@
+# Explicit loopback-only extension. Never deploy this override on a public host.
+services:
+  operator:
+    build: ./operator
+    user: "${DAFQORA_OPERATOR_UID:-1000}:${DAFQORA_OPERATOR_GID:-1000}"
+    ports:
+      - "127.0.0.1:8097:8080"
+    environment:
+      OPERATOR_CONFIG: /run/secrets/dafqora_console
+      OPERATOR_DATABASE_URL: ${OPERATOR_DATABASE_URL:?supply the scoped operator DSN privately}
+      OPERATOR_LOCAL_INSECURE_COOKIE: "true"
+    secrets:
+      - dafqora_console
+    depends_on:
+      postgres:
+        condition: service_healthy
+secrets:
+  dafqora_console:
+    file: ${DAFQORA_OPERATOR_CONFIG_FILE:?supply the private operator JSON path}

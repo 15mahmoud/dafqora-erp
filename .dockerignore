@@ -7,3 +7,7 @@
 **/*.key
 **/*.pem
 **/*.log
+**/operator-secrets*.json
+**/operator-private
+**/__pycache__
+**/.venv

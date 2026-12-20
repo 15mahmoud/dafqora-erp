@@ -31,6 +31,7 @@ parser.add_argument('--browser-only', action='store_true', help='Skip HTTP asser
 parser.add_argument('--browser-e2e', action='store_true', help='Run the Playwright browser test against the built frontend after API smoke.')
 parser.add_argument('--ui-json', type=Path, help='Optional separate Playwright evidence destination.')
 parser.add_argument('--finance', action='store_true', help='Enable API smoke coverage for finance V14+.')
+parser.add_argument('--operator-checks', action='store_true', help='Also verify the private operator console; install operator dependencies.')
 parser.add_argument('--only-core', action='store_true')
 args = parser.parse_args()
 if (args.browser_e2e or args.browser_only or args.upgrade_ui) and not args.frontend:
@@ -79,7 +80,8 @@ with tempfile.TemporaryDirectory(prefix='dafqora-qa-') as temporary, ExitStack()
     (data/'pg_hba.conf').write_text(
         'host all businessos_app 127.0.0.1/32 scram-sha-256\n'
         'host all businessos_migration 127.0.0.1/32 scram-sha-256\n'
-        'host all qa_admin 127.0.0.1/32 trust\n', encoding='utf8')
+        'host all qa_admin 127.0.0.1/32 trust\n'
+        'host all businessos_operator 127.0.0.1/32 scram-sha-256\n', encoding='utf8')
     pg_log = cleanup.enter_context((sandbox/'postgres.log').open('w+', encoding='utf8'))
     app_log = cleanup.enter_context((sandbox/'server.log').open('w+', encoding='utf8'))
     server = subprocess.Popen([str(pg/'bin'/'postgres'), '-D', str(data), '-h', '127.0.0.1', '-p', str(pg_port),
@@ -139,6 +141,21 @@ with tempfile.TemporaryDirectory(prefix='dafqora-qa-') as temporary, ExitStack()
             if args.ui_json:
                 extended.append(str(args.ui_json))
             code = max(code, subprocess.call(extended, env=os.environ | {'DAFQORA_DISPOSABLE_QA':'1'}))
+        if args.operator_checks:
+            from operator_checks import run as run_operator
+            from psycopg.conninfo import make_conninfo
+            operator_password = secrets.token_urlsafe(30)
+            with psycopg.connect(dbname=db, autocommit=True, **cfg) as conn:
+                conn.execute(sql.SQL("CREATE ROLE businessos_operator LOGIN PASSWORD {} NOSUPERUSER NOBYPASSRLS")
+                    .format(sql.Literal(operator_password)))
+                conn.execute((Path(__file__).resolve().parents[1] / "infra" / "operator-grants.sql").read_text())
+            def admin():
+                return psycopg.connect(dbname=db, **cfg)
+            def scoped(user, password):
+                return make_conninfo(host="127.0.0.1", port=pg_port, dbname=db, user=user, password=password)
+            evidence = run_operator(base, scoped("businessos_operator", operator_password),
+                                    scoped("businessos_app", runtime), admin)
+            print(f"PASS {len(evidence)} operator acceptance checks", flush=True)
         sys.exit(code)
     except (RuntimeError, psycopg.Error, ValueError, OSError) as exc:
         # Report diagnostics without displaying any generated secrets.

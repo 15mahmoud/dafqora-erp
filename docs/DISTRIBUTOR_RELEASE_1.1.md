@@ -33,3 +33,7 @@ as test evidence. The update did not replace the original data or publish any si
 Before public release, validate the Docker and hosting setup on the target,
 HTTPS, operator management, backups and monitoring there, and perform a signed-off
 customer acceptance trial. No financial licensing/tax integration is asserted.
+
+## Optional operator extension
+See [the operator console guide](OPERATOR_CONSOLE.md) for private local setup,
+migration V18, scoped database access, and separate activation controls.

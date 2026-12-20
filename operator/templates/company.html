@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% block body %}
+<a href="{{ url_for('companies') }}">الرجوع للشركات</a>
+<section class="hero"><p class="eyebrow">حساب الشركة</p><h1>{{ target.business_name_ar }}</h1>
+<p><bdi>{{ target.id }}</bdi></p></section>
+{% if saved %}<p role="status" class="success">تم حفظ إعدادات الشركة.</p>{% endif %}
+<section class="panel">
+<h2>الاشتراك والوصول</h2>
+{% if target.status in ['ACTIVE','TRIAL'] %}
+<form method="post" class="stack">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label for="plan">اسم الباقة (اختياري)</label>
+<input id="plan" name="plan" value="{{ state.plan or '' }}" maxlength="80">
+<label for="expiry">آخر يوم في الاشتراك بتوقيت القاهرة (اختياري)</label>
+<input id="expiry" name="expires_on" type="date" value="{{ state.expires_on or '' }}" dir="ltr">
+<label for="reason">سبب التغيير</label>
+<input id="reason" name="reason" minlength="3" maxlength="240" required>
+<p class="muted">الإيقاف يمنع الوصول من غير حذف بيانات. متكتبش كلمات سر أو تفاصيل دفع في السبب.</p>
+<div class="actions"><button name="action" value="activate">تفعيل / تجديد</button>
+<button class="danger" name="action" value="suspend">إيقاف الوصول</button></div>
+</form>
+{% else %}<p class="muted">الحساب موقوف أو مؤرشف في النظام الأساسي. اللوحة لا تلغي الحالة الأساسية.</p>{% endif %}</section>
+<section class="panel"><h2>آخر التغييرات</h2>
+{% if events %}<ol class="audit">{% for event in events %}
+<li><strong>{{ event.reason }}</strong>
+<p>{{ event.actor }} · <bdi>{{ event.happened_at.astimezone(cairo).strftime('%Y-%m-%d %H:%M') }}</bdi></p>
+<small>كان: {{ 'مسموح' if event.before_state.enabled else 'موقوف' }}، {{ event.before_state.plan or 'بدون باقة' }}، {{ event.before_state.expires_on or 'بدون تاريخ' }} |
+بقى: {{ 'مسموح' if event.after_state.enabled else 'موقوف' }}، {{ event.after_state.plan or 'بدون باقة' }}، {{ event.after_state.expires_on or 'بدون تاريخ' }}</small></li>{% endfor %}</ol>
+{% else %}<p class="muted">مفيش تغييرات مسجلة لسه.</p>{% endif %}</section>{% endblock %}

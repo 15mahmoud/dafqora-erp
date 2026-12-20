@@ -1,0 +1,8 @@
+*
+!requirements.txt
+!console.py
+!setup_console.py
+!templates/
+!templates/**
+!static/
+!static/**

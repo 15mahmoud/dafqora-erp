@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block body %}
+<section class="hero"><p class="eyebrow">لوحة المشغّل</p><h1>شركات دفقورا</h1>
+<p class="muted">اتحكم في سماح كل شركة بالدخول وتاريخ انتهاء الاشتراك، من غير ما تفتح حسابها أو تشوف بيانات مخزونها.</p></section>
+<section class="panel">
+<form class="search" method="get"><label for="company-search">بحث باسم الشركة أو المعرّف</label>
+<div><input id="company-search" name="q" value="{{ term }}" maxlength="100"><button>بحث</button></div></form>
+{% if members %}
+<div class="table"><table><thead><tr><th scope="col">الشركة</th><th scope="col">الحالة</th><th scope="col">الباقة</th><th scope="col">سارية حتى</th><th scope="col">الإجراء</th></tr></thead><tbody>
+{% for c in members %}<tr><th scope="row">{{ c.business_name_ar }}{% if c.business_name_en %}<small dir="ltr">{{ c.business_name_en }}</small>{% endif %}</th>
+<td>{% if c.status not in ['ACTIVE','TRIAL'] or c.enabled is sameas false %}<span class="pill stop">موقوفة</span>
+{% elif c.expires_on and c.expires_on < today %}<span class="pill stop">الاشتراك منتهي</span>
+{% elif c.enabled is none %}<span class="pill">نشطة · بدون اشتراك مسجل</span>
+{% else %}<span class="pill allow">مفعّلة</span>{% endif %}</td>
+<td>{{ c.plan or 'غير محددة' }}</td><td><bdi>{{ c.expires_on or '—' }}</bdi></td>
+<td><a href="{{ url_for('company', tenant_id=c.id) }}">إدارة {{ c.business_name_ar }}</a></td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="muted">مفيش شركات مطابقة.</p>{% endif %}
+<nav class="pagination" aria-label="صفحات الشركات">
+{% if page > 1 %}<a href="{{ url_for('companies', q=term, page=page-1) }}">السابق</a>{% endif %}
+<span>صفحة {{ page }}</span>
+{% if has_next %}<a href="{{ url_for('companies', q=term, page=page+1) }}">التالي</a>{% endif %}
+</nav></section>{% endblock %}
