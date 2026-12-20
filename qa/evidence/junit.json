@@ -1,0 +1,60 @@
+{
+  "tests": 39,
+  "errors": 0,
+  "failures": 0,
+  "skipped": 0,
+  "suites": [
+    {
+      "suite": "com.businessos.identity.AuthAndTenantOnboardingIntegrationTest",
+      "tests": 3
+    },
+    {
+      "suite": "com.businessos.BusinessOsApplicationTests",
+      "tests": 1
+    },
+    {
+      "suite": "com.businessos.sales.SalesAmountsTest",
+      "tests": 2
+    },
+    {
+      "suite": "com.businessos.exporting.OperationsExportTest",
+      "tests": 2
+    },
+    {
+      "suite": "com.businessos.sales.SalesIntegrationTest",
+      "tests": 3
+    },
+    {
+      "suite": "com.businessos.cyclecount.CycleCountIntegrationTest",
+      "tests": 2
+    },
+    {
+      "suite": "com.businessos.branch.BranchAndMembershipIntegrationTest",
+      "tests": 1
+    },
+    {
+      "suite": "com.businessos.inventory.InventoryIntegrationTest",
+      "tests": 1
+    },
+    {
+      "suite": "com.businessos.catalog.CatalogIntegrationTest",
+      "tests": 2
+    },
+    {
+      "suite": "com.businessos.purchasing.PurchaseMathTest",
+      "tests": 2
+    },
+    {
+      "suite": "com.businessos.onboarding.OpeningIntegrationTest",
+      "tests": 5
+    },
+    {
+      "suite": "com.businessos.purchasing.PurchaseIntegrationTest",
+      "tests": 3
+    },
+    {
+      "suite": "com.businessos.tenant.TenantIsolationIntegrationTest",
+      "tests": 12
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{"compilerOptions":{"target":"ES2022","module":"ES2022","moduleResolution":"bundler","strict":true,"experimentalDecorators":true,"useDefineForClassFields":false,"lib":["ES2022","DOM"],"skipLibCheck":true,"allowJs":true,"checkJs":false},"angularCompilerOptions":{"strictTemplates":true},"include":["src/**/*.ts","src/**/*.mjs"]}

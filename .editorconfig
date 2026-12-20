@@ -1,0 +1,38 @@
+# EditorConfig is awesome: https://EditorConfig.org
+
+# Top-most EditorConfig file
+root = true
+
+# All files
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# Java source files
+[*.java]
+indent_size = 4
+
+# XML, POM, and SVG files
+[*.xml]
+indent_size = 4
+
+[pom.xml]
+indent_size = 4
+
+# Shell scripts & batch scripts
+[*.sh]
+end_of_line = lf
+
+[*.bat]
+end_of_line = crlf
+
+[*.ps1]
+end_of_line = crlf
+
+# Markdown files (preserve trailing spaces for line breaks where needed)
+[*.md]
+trim_trailing_whitespace = false

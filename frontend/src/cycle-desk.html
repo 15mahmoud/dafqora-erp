@@ -1,0 +1,144 @@
+@if(!branchId()){
+ <div class="surface operation-box"><p class="message warning">{{t('اختار فرع للعمل على جرده.','Select a branch to count its stock.')}}</p></div>
+}@else{
+ <section class="surface operation-box cycle-desk" aria-labelledby="cycle-title">
+  <div class="cycle-hero">
+   <div>
+    <span class="cycle-eyebrow">{{t('رقابة المخزون','INVENTORY CONTROLS')}}</span>
+    <h2 id="cycle-title">{{t('الجرد الدوري','Cycle counts')}}</h2>
+    <p>{{t('سجّل العد الفعلي لأصناف محددة. يفضل رصيد المخزون كما هو لحد اعتماد الجرد.','Count selected products. Stock stays unchanged until the count is approved.')}}</p>
+   </div>
+   <div class="cycle-branch"><small>{{t('فرع الجرد','Count branch')}}</small><strong><bdi>{{branchLabel}}</bdi></strong></div>
+  </div>
+  @if(error()){<p class="message danger" role="alert" tabindex="-1" id="cycle-action-error">{{error()}}</p>}
+  @if(notice()){<p class="message success" role="status">{{notice()}}</p>}
+  @if(busy()){<p class="load" role="status">{{t('جارٍ إكمال الإجراء…','Working…')}}</p>}
+  @if(count();as selected){
+   <section class="cycle-detail" aria-labelledby="cycle-detail-heading">
+    <div class="cycle-section-head">
+     <div><h3 tabindex="-1" id="cycle-detail-heading">{{t('سجل الجرد','Count details')}}</h3><p><bdi>{{selected.id.slice(0,8).toUpperCase()}}</bdi> · {{when(selected.countDate)}}</p></div>
+     <span class="cycle-state" [attr.data-state]="selected.status">{{state(selected.status)}}</span>
+     <button type="button" class="button outline small" [disabled]="busy()" (click)="closeCount()">{{t('الرجوع لقائمة الجرد','Back to counts')}}</button>
+    </div>
+    @if(selected.status==='DRAFT'){
+     <p class="message warning">{{t('اكتب اللي عديته لكل صنف. لو فيه فرق عن رصيد الدفاتر، وضّح السبب. الخروج قبل الإرسال لا يحفظ العد المُدخل.','Enter the actual count for every product and explain any variance. Leaving before submission does not save your entries.')}}</p>
+     <div class="cycle-lines">
+      @for(line of selected.lines;track line.productId){
+       <article class="cycle-line">
+        <header><strong dir="auto">{{name(line)}}</strong>@if(sku(line)){<small><bdi>{{sku(line)}}</bdi></small>}</header>
+        <dl class="cycle-values">
+         <div><dt>{{t('رصيد الدفاتر عند بدء الجرد','Book quantity at opening')}}</dt><dd>{{qty(line.expectedQuantity)}}</dd></div>
+         <div><dt>{{t('الفرق المتوقع','Calculated variance')}}</dt><dd [class.cycle-diff]="needsReason(line)">{{variance(line)===null?'—':qty(variance(line))}}</dd></div>
+        </dl>
+        <div class="cycle-line-inputs">
+         <label>
+          {{t('العد الفعلي','Physical count')}}
+          <input type="text" inputmode="decimal" dir="ltr" maxlength="20" [disabled]="busy()" [ngModel]="editOf(line).actual" (ngModelChange)="edit(line,'actual',$event)" [attr.aria-label]="t('العد الفعلي: ','Physical count: ')+name(line)" [attr.aria-invalid]="editOf(line).actual.trim()&&validActual(line)===null?'true':null" required>
+         </label>
+         <label>
+          {{needsReason(line)?t('سبب الفرق (مطلوب)','Variance reason (required)'):t('ملاحظة العد (اختياري)','Count note (optional)')}}
+          <input type="text" dir="auto" maxlength="500" [disabled]="busy()" [ngModel]="editOf(line).reason" (ngModelChange)="edit(line,'reason',$event)" [attr.aria-label]="t('سبب الفرق أو ملاحظة العد: ','Variance reason or count note: ')+name(line)" [required]="needsReason(line)">
+         </label>
+        </div>
+        @if(editOf(line).actual.trim()&&validActual(line)===null){
+         <small class="cycle-diff" role="status">{{t('الكمية لازم تكون رقم غير سالب وبدقة تناسب الصنف.','Enter a non-negative quantity using the product’s allowed precision.')}}</small>
+        }
+       </article>
+      }
+     </div>
+     <div class="cycle-inline-actions">
+      <button type="button" class="button primary" [disabled]="!draftReady()||busy()" (click)="submit()">{{t('إرسال الجرد للاعتماد','Submit count for approval')}}</button>
+      @if(approver()){<button type="button" class="button outline" [disabled]="busy()" (click)="prepareReview('reject')">{{t('رفض المسودة','Reject draft')}}</button>}
+     </div>
+    }@else{
+     <div class="scroll-table" tabindex="0" role="region" [attr.aria-label]="t('أصناف الجرد','Counted products')">
+      <table><thead><tr><th>{{t('الصنف','Product')}}</th><th>{{t('رصيد الدفاتر','Book quantity')}}</th><th>{{t('العد الفعلي','Physical count')}}</th><th>{{t('الفرق','Variance')}}</th><th>{{t('السبب','Reason')}}</th></tr></thead>
+       <tbody>@for(line of selected.lines;track line.productId){<tr>
+        <td dir="auto"><strong>{{name(line)}}</strong>@if(sku(line)){<br><small><bdi>{{sku(line)}}</bdi></small>}</td>
+        <td>{{qty(line.expectedQuantity)}}</td><td>{{qty(line.actualQuantity)}}</td><td [class.cycle-diff]="nonzero(line.variance)">{{qty(line.variance)}}</td><td class="cycle-note" dir="auto">{{line.reason||'—'}}</td>
+       </tr>}</tbody>
+      </table>
+     </div>
+     @if(selected.submittedAt||selected.reviewedAt||selected.reviewNote){
+      <dl class="cycle-audit">
+       @if(selected.submittedAt){<div><dt>{{t('وقت الإرسال','Submitted at')}}</dt><dd>{{when(selected.submittedAt)}}</dd></div>}
+       @if(selected.reviewedAt){<div><dt>{{t('وقت المراجعة','Reviewed at')}}</dt><dd>{{when(selected.reviewedAt)}}</dd></div>}
+       @if(selected.reviewNote){<div><dt>{{t('ملاحظة المراجعة','Review note')}}</dt><dd dir="auto">{{selected.reviewNote}}</dd></div>}
+      </dl>
+     }
+     @if(selected.status==='SUBMITTED'){
+      @if(approver()){
+       <div class="cycle-inline-actions">
+        <button type="button" class="button primary" [disabled]="busy()||staleCount()===selected.id" (click)="prepareReview('approve')">{{t('راجع اعتماد الجرد','Review approval')}}</button>
+        <button type="button" class="button outline" [disabled]="busy()" (click)="prepareReview('reject')">{{t('رفض الجرد','Reject count')}}</button>
+       </div>
+      }@else{<p class="cycle-muted">{{t('مسؤول الاعتماد في الفرع يراجع الجرد قبل ترحيل الفرق.','A branch approver must review this count before any adjustment is posted.')}}</p>}
+     }
+    }
+    @if(action();as reviewAction){
+     <section class="cycle-review" [attr.aria-label]="t('تأكيد المراجعة','Confirm review')">
+      <h4 id="cycle-review-heading" tabindex="-1">{{reviewAction==='approve'?t('تأكيد اعتماد الجرد','Confirm count approval'):t('تأكيد الرفض','Confirm rejection')}}</h4>
+      @if(reviewAction==='approve'){
+       <p>{{t('الاعتماد يرحّل فروق العد لسجل المخزون. لو الرصيد اتحرّك بعد بدء الجرد، الاعتماد هيتوقف.','Approval posts count variances to the inventory ledger. If stock has moved since opening, approval stops.')}}</p>
+       <label class="checkbox cycle-checkbox"><input type="checkbox" [ngModel]="approvedCheck()" (ngModelChange)="approvedCheck.set($event)" [disabled]="busy()||staleCount()===selected.id">{{t('راجعت العد الفعلي والفرع، وأوافق على ترحيل الفروق.','I verified the physical counts and branch and approve posting the variances.')}}</label>
+      }@else{
+       <p>{{t('الرفض يحفظ السجل للمراجعة من غير تعديل المخزون.','Rejection preserves the record without changing stock.')}}</p>
+       <label>{{t('سبب الرفض','Rejection reason')}}<textarea dir="auto" maxlength="500" rows="2" [disabled]="busy()" [(ngModel)]="rejectReason"></textarea></label>
+      }
+      <div class="cycle-inline-actions">
+       <button type="button" class="button outline" [disabled]="busy()" (click)="cancelReview()">{{t('إلغاء','Cancel')}}</button>
+       <button type="button" class="button primary" [disabled]="busy()||(reviewAction==='approve'?(!approvedCheck()||staleCount()===selected.id):!rejectReason.trim())" (click)="review()">{{reviewAction==='approve'?t('اعتماد وترحيل الجرد','Approve and post count'):t('تأكيد الرفض','Confirm rejection')}}</button>
+      </div>
+     </section>
+    }
+   </section>
+  }@else{
+   <section class="cycle-create" aria-labelledby="cycle-create-heading">
+    <div class="cycle-section-head"><div><h3 id="cycle-create-heading">{{t('ابدأ جردًا جديدًا','Start a new count')}}</h3><p>{{t('اختار الأصناف وسجّل رصيد الدفاتر الحالي قبل إدخال العد.','Choose products and save the current book quantities before entering the count.')}}</p></div><span class="cycle-tag">{{picked().length}} / {{maxProducts}}</span></div>
+    <form class="cycle-find" (ngSubmit)="search()">
+     <label>{{t('البحث عن صنف','Find a product')}}<input name="productQuery" [(ngModel)]="query" dir="auto" maxlength="80" [disabled]="busy()" [placeholder]="t('اسم الصنف أو كوده','Product name or SKU')"></label>
+     <button type="submit" class="button outline" [disabled]="inventoryBusy()||busy()">{{t('بحث','Search')}}</button>
+    </form>
+    @if(inventoryError()){<p class="message danger" role="alert">{{inventoryError()}}</p>}
+    @if(inventoryBusy()){<p class="load" role="status">{{t('جارٍ تحميل الأصناف…','Loading products…')}}</p>}
+    @else if(catalog().length){
+     <ul class="cycle-products" [attr.aria-label]="t('نتائج البحث','Product results')">
+      @for(p of catalog();track p.id){<li>
+       <div><strong dir="auto">{{productLabel(p)}}</strong><small><bdi>{{p.sku}}</bdi></small></div>
+       <button type="button" class="button outline small" [disabled]="busy()||isPicked(p)||picked().length>=maxProducts" [attr.aria-label]="(isPicked(p)?t('مضاف: ','Added: '):t('أضف: ','Add: '))+productLabel(p)" (click)="add(p)">{{isPicked(p)?t('مضاف','Added'):t('أضف','Add')}}</button>
+      </li>}
+     </ul>
+     @if(total>catalog().length){<p class="cycle-muted">{{t('النتائج الأولى فقط. ابحث بالاسم أو الكود للوصول لصنف محدد.','Showing the first results. Search by name or SKU for a specific product.')}}</p>}
+    }@else{<p class="cycle-muted">{{t('لا توجد أصناف نشطة مطابقة للبحث.','No active products match the search.')}}</p>}
+    @if(picked().length){
+     <ul class="cycle-picked" [attr.aria-label]="t('أصناف الجرد المحددة','Selected counting products')">
+      @for(p of picked();track p.id){<li><bdi>{{productLabel(p)}}</bdi><button type="button" class="button outline small" [disabled]="busy()" [attr.aria-label]="t('أزل: ','Remove: ')+productLabel(p)" (click)="remove(p.id)">×</button></li>}
+     </ul>
+    }
+    <button type="button" class="button primary" [disabled]="busy()||!picked().length" (click)="open()">{{t('فتح الجرد وتسجيل رصيد الدفاتر','Open count and snapshot book stock')}}</button>
+   </section>
+  }
+  <section class="cycle-history" aria-labelledby="cycle-history-heading">
+   <div class="cycle-section-head">
+    <div><h3 id="cycle-history-heading">{{t('سجل الجرد للفرع','Branch count history')}}</h3><p>{{t('أحدث ٣٠ سجلًا للفرع المحدد.','Up to 30 recent counts for the selected branch.')}}</p></div>
+    <button type="button" class="button outline small" [disabled]="historyBusy()||busy()" (click)="refresh()">{{t('تحديث السجل','Refresh history')}}</button>
+   </div>
+   <div class="cycle-inline-actions" role="group" [attr.aria-label]="t('عرض سجلات الجرد','Show counts')">
+    <button type="button" class="button outline small" [attr.aria-pressed]="filter()==='active'" [class.cycle-toggled]="filter()==='active'" (click)="filter.set('active')">{{t('جرد مفتوح','Open counts')}}</button>
+    <button type="button" class="button outline small" [attr.aria-pressed]="filter()==='all'" [class.cycle-toggled]="filter()==='all'" (click)="filter.set('all')">{{t('كل السجلات','All counts')}}</button>
+   </div>
+   @if(historyError()){<p class="message danger" role="alert">{{historyError()}}</p>}
+   @if(historyBusy()){<p class="load" role="status">{{t('جارٍ تحميل سجل الجرد…','Loading count history…')}}</p>}
+   @else if(visibleCounts().length){
+    <div class="scroll-table" tabindex="0" role="region" [attr.aria-label]="t('سجل الجرد للفرع','Branch count history')">
+     <table><thead><tr><th>{{t('معرّف الجرد','Count ID')}}</th><th>{{t('تاريخ الجرد','Count date')}}</th><th>{{t('عدد الأصناف','Products')}}</th><th>{{t('الحالة','Status')}}</th><th>{{t('المراجعة','Review')}}</th></tr></thead>
+      <tbody>@for(record of visibleCounts();track record.id){<tr>
+       <td><bdi>{{record.id.slice(0,8).toUpperCase()}}</bdi></td><td>{{when(record.countDate)}}</td><td>{{record.lines.length}}</td><td><span class="cycle-state" [attr.data-state]="record.status">{{state(record.status)}}</span></td>
+       <td><button type="button" class="button outline small" [disabled]="busy()||count()?.id===record.id" (click)="inspect(record.id)">{{t('عرض الجرد','Open count')}}</button></td>
+      </tr>}</tbody>
+     </table>
+    </div>
+   }@else{<p class="cycle-muted">{{filter()==='all'?t('مافيش جرد مسجل للفرع ده.','No count has been recorded for this branch.'):t('مافيش جرد مفتوح ينتظر العد أو الاعتماد.','No open count is waiting for entry or approval.')}}</p>}
+  </section>
+ </section>
+}

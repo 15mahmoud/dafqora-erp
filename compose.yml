@@ -1,0 +1,43 @@
+name: dafqora-distribution
+# Local evaluation only. Loopback is the only published interface.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: businessos_dev
+      POSTGRES_USER: dafqora_admin
+      POSTGRES_PASSWORD: ${DAFQORA_LOCAL_DB_ADMIN_PASSWORD:?set an isolated local admin password}
+      DB_MIGRATION_PASSWORD: ${DB_MIGRATION_PASSWORD:?set a migration password}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?set a separate runtime password}
+    volumes:
+      - local-data:/var/lib/postgresql/data
+      - ./infra/init-local.sh:/docker-entrypoint-initdb.d/10-provision.sh:ro
+      - ./infra/provision-roles.sql:/opt/daq/provision-roles.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U dafqora_admin -d businessos_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  backend:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.backend
+    environment:
+      DB_HOST: postgres
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?set a runtime password}
+      DB_MIGRATION_PASSWORD: ${DB_MIGRATION_PASSWORD:?set a migration password}
+      JWT_SECRET: ${JWT_SECRET:?set a fresh random base64 secret}
+      CORS_ALLOWED_ORIGINS: http://localhost:8096,http://127.0.0.1:8096
+    depends_on:
+      postgres:
+        condition: service_healthy
+  web:
+    build:
+      context: .
+      dockerfile: infra/Dockerfile.web
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:8096:8080"
+volumes:
+  local-data:

@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "synthetic": true,
+  "tables": {
+    "products": 1,
+    "stock_balances": 2,
+    "stock_movements": 7,
+    "wholesale_sales": 1,
+    "purchase_orders": 1,
+    "purchase_invoices": 2,
+    "payments": 1,
+    "payment_allocations": 1
+  },
+  "checks": [
+    "v11 custom-format backup restored twice with exact records",
+    "v11 to v17 migrations preserved stock, sales, collections and purchasing records",
+    "v17 production profile readied without migration credentials; untouched v11 clone also booted"
+  ]
+}

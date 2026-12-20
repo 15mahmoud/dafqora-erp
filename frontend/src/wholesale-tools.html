@@ -1,0 +1,117 @@
+@if(fault()){<p class="message danger" role="alert">{{fault()}}</p>}
+@if(notice()){<p class="message success" role="status">{{notice()}}</p>}
+@if(busy()){<p class="load" role="status">{{t('جارٍ التحقق…','Working…')}}</p>}
+@if(mode()==='opening'&&roles()){
+<section class="surface operation-box">
+ <h2>{{t('جهّز الأرصدة قبل أول عملية','Prepare starting balances')}}</h2>
+ <p>{{t('استخدم نموذج مستقل لكل نوع. سجّل الأصناف والعملاء والموردين الأول. اكتب اسم الجهة بالكامل زي ما هو موجود في دفقورا. المعاينة لا تغيّر بياناتك.','Use a template for each file. Create products, customers and suppliers first. Use the exact party name. Preview never writes data.')}}</p>
+ <p class="message warning">{{t('اختار الفرع الصحيح وراجع الكميات والديون قبل الاعتماد. ما تستوردش عمليات اتسجّلت بالفعل.','Check the branch and the outstanding values before committing. Do not import transactions already posted.')}}</p>
+ @for(k of types;track k){
+ <fieldset class="tool-files" [disabled]="busy()">
+  <legend>{{label(k)}}</legend>
+  <div class="tool-actions">
+   <button type="button" class="button outline small" (click)="download(k)">{{t('نزّل نموذج CSV','Download CSV template')}}</button>
+   <label>{{t('اختيار ملف CSV','Choose CSV')}}<input type="file" accept=".csv,text/csv" (change)="file($event,k)"></label>
+   @if(lists()[k].length){<button class="button outline small" type="button" (click)="clear(k)">{{t('إزالة الملف من المعاينة','Remove preview')}}</button>}
+  </div>
+  @if(lists()[k].length){
+  <p>{{lists()[k].length}} {{t('سطر','rows')}} @if(lists()[k].length>60){ · {{t('نعرض أول 60 سطرًا والأخطاء أولًا. الفحص يشمل كل الصفوف.','Showing up to 60 rows, errors first. All rows are validated.')}}}</p>
+  <div class="scroll-table" tabindex="0"><table><thead><tr><th>{{t('السطر','Line')}}</th><th>{{t('المرجع','Reference')}}</th><th>{{t('الكمية أو المبلغ','Quantity or amount')}}</th><th>{{t('المراجعة','Validation')}}</th></tr></thead>
+   <tbody>@for(row of visibleRows(k);track row.line){<tr><td>{{row.line}}</td><td><bdi>{{row.sku||row.party + ' / ' + row.reference}}</bdi></td><td>{{row.quantity||row.amount}}</td><td>{{row.issues.length?issuesText(row.issues):t('سليم مبدئيًا','Valid format')}}</td></tr>}</tbody></table></div>
+  }
+ </fieldset>
+ }
+ <button class="button outline" type="button" [disabled]="busy()||noRows()||badRows()" (click)="reviewOpening()">{{t('راجع الدفعة قبل الحفظ','Validate opening batch')}}</button>
+ @if(preview();as p){
+  <dl class="tool-metrics"><div><dt>{{t('قيمة المخزون','Inventory value')}}</dt><dd>{{money(p.inventoryValue)}}</dd></div><div><dt>{{t('مستحقات العملاء','Customer receivables')}}</dt><dd>{{money(p.receivablesTotal)}}</dd></div><div><dt>{{t('مستحقات الموردين','Supplier payables')}}</dt><dd>{{money(p.payablesTotal)}}</dd></div></dl>
+  <label class="checkbox"><input type="checkbox" [ngModel]="checked()" (ngModelChange)="checked.set($event)" [disabled]="busy()">{{t('راجعت الفرع والأرصدة وعايز أعتمد الدفعة','I verified the branch and balances and want to post this batch')}}</label>
+  <button class="button primary" type="button" [disabled]="busy()||!ready()" (click)="applyOpening()">{{t('اعتماد الأرصدة الافتتاحية','Post opening balances')}}</button>
+ }
+</section>
+<section class="surface operation-box">
+ <h2>{{t('تحصيل الأرصدة القديمة','Collect opening receivables')}}</h2>
+ <p>{{t('تحصيل ديون قبل النقل لا ينشئ بيعًا جديدًا. اضغط عرض للبحث بالمراجع اللي سجّلتها أثناء النقل.','Collecting pre-migration debt does not create a new sale. Load the references previously imported.')}}</p>
+ <button type="button" class="button outline" (click)="loadOpening()" [disabled]="busy()">{{t('عرض الديون الافتتاحية','Load opening debts')}}</button>
+ @if(openingDetails();as d){
+ @if(d.receivables.length){
+  <div class="scroll-table" tabindex="0"><table><thead><tr><th>{{t('العميل','Customer')}}</th><th>{{t('المرجع','Reference')}}</th><th>{{t('الاستحقاق','Due date')}}</th><th>{{t('المحصّل','Collected')}}</th><th>{{t('المتبقي','Outstanding')}}</th><th>{{t('الإجراء','Action')}}</th></tr></thead>
+   <tbody>@for(x of d.receivables;track x.id){<tr><td>{{openingParty(x.partyId)}}</td><td><bdi>{{x.reference}}</bdi></td><td>{{x.dueDate||'—'}}</td><td>{{money(x.paidAmount)}}</td><td>{{money(x.outstanding)}}</td><td><button type="button" class="button outline small" [disabled]="busy()||+x.outstanding<=0" (click)="openingDebt=x.id;openingAmount='';openingRef=''">{{t('اختار للتحصيل','Select to collect')}}</button></td></tr>}</tbody></table></div>
+ }@else{<p>{{t('لا توجد ديون عملاء افتتاحية.','No opening receivables found.')}}</p>}
+ }
+ @if(openingDebt){
+ <fieldset class="tool-actions" [disabled]="busy()"><legend>{{t('دفعة على رصيد سابق','Opening balance payment')}}</legend>
+ <label>{{t('المبلغ','Amount')}}<input inputmode="decimal" dir="ltr" [(ngModel)]="openingAmount"></label>
+ <label>{{t('الطريقة','Method')}}<select [attr.aria-label]="t('الطريقة','Method')" [(ngModel)]="openingMethod"><option value="CASH">{{t('نقدي','Cash')}}</option><option value="BANK_TRANSFER">{{t('تحويل بنكي','Bank transfer')}}</option><option value="INSTAPAY">InstaPay</option><option value="WALLET">{{t('محفظة','Wallet')}}</option><option value="CARD">{{t('بطاقة','Card')}}</option></select></label>
+ <label>{{t('مرجع الدفعة','Payment reference')}}<input maxlength="255" [(ngModel)]="openingRef"></label>
+ <button type="button" class="button primary" (click)="collectOpening()" [disabled]="!openingAmount.trim()">{{t('سجّل التحصيل','Post collection')}}</button>
+ </fieldset>
+ }
+</section>
+}
+@if(mode()==='finance'){
+<section class="surface operation-box statement-panel">
+ <h2>{{t('كشف حساب العميل','Customer statement')}}</h2>
+ <p class="print-control">{{t('اختر عميلًا لعرض مبيعاته المسلّمة ورصيده الافتتاحي في الفرع الحالي. الكشف تشغيلي، مش فاتورة ضريبية.','Choose a customer to see delivered sales and opening balances for this branch. This is an operational statement, not a tax invoice.')}}</p>
+ <fieldset class="tool-actions print-control" [disabled]="busy()"><legend>{{t('اختيار العميل','Customer selection')}}</legend>
+ <button type="button" class="button outline" (click)="loadStatementCustomers()">{{t('تحميل العملاء','Load customers')}}</button>
+ <label>{{t('العميل','Customer')}}<select [attr.aria-label]="t('العميل','Customer')" [(ngModel)]="statementCustomer" (ngModelChange)="statement.set(null)"><option value="">{{t('اختيار','Choose')}}</option>@for(c of customersForStatement();track c.id){<option [value]="c.id">{{c.nameAr||c.nameEn}}</option>}</select></label>
+ <button type="button" class="button outline" (click)="loadStatement()" [disabled]="!statementCustomer">{{t('عرض كشف الحساب','Show statement')}}</button>
+ </fieldset>
+ @if(statement();as s){
+ <div class="statement-print-area">
+ <h3>{{s.customerName}} · {{s.branchName}}</h3>
+ <p>{{t('إجمالي اللي لسه مستحق','Total outstanding')}}: <strong>{{money(s.amountDue)}}</strong> · {{t('تاريخ إعداد الكشف','Generated')}} {{statementDate(s.generatedAt)}}</p>
+ <div class="scroll-table"><table><thead><tr><th>{{t('المصدر','Source')}}</th><th>{{t('المرجع','Reference')}}</th><th>{{t('التاريخ / الاستحقاق','Date / due date')}}</th><th>{{t('القيمة','Amount')}}</th><th>{{t('المحصّل','Collected')}}</th><th>{{t('المستحق','Due')}}</th></tr></thead><tbody>
+ @for(d of s.documents;track d.id){<tr><td>{{d.source==='SALE'?t('بيع','Sale'):t('افتتاحي','Opening')}}</td><td><bdi>{{d.reference}}</bdi></td><td>{{statementDate(d.created_at)}} / {{statementDate(d.due_date)}}</td><td>{{money(d.amount)}}</td><td>{{money(d.paid_amount)}}</td><td>{{money(d.due_amount)}}</td></tr>}
+ </tbody></table></div>
+ </div>
+ <button type="button" class="button outline print-control" [disabled]="statementPrint()" (click)="printStatement()">{{t('طباعة أو حفظ PDF','Print or save PDF')}}</button>
+ }
+</section>
+}
+
+@if(mode()==='finance'){
+<section class="surface operation-box">
+ <h2>{{t('مطابقة التحصيل','Collection reconciliation')}}</h2>
+ <p>{{t('قارن اللي النظام متوقعه باللي عديته فعليًا. تسجيل الفرق مش معناه إن المبلغ اتصحح تلقائيًا.','Compare the expected amounts to what you actually counted. Recording a discrepancy does not adjust previous transactions.')}}</p>
+ <fieldset class="tool-actions" [disabled]="busy()"><legend>{{t('يوم المراجعة','Review day')}}</legend>
+ <label>{{t('التاريخ','Date')}}<input type="date" [(ngModel)]="fDate" (ngModelChange)="report.set(null)"></label>
+ <button type="button" class="button outline" (click)="loadFinance()" [disabled]="!fDate">{{t('اعرض المتوقع','Load expected amounts')}}</button>
+ </fieldset>
+ @if(report();as r){
+ <dl class="tool-metrics">
+  <div><dt>{{t('الكاش المتوقع','Expected cash')}}</dt><dd>{{money(r.expectedCash)}}</dd></div>
+  <div><dt>{{t('غير النقدي المتوقع','Expected non-cash')}}</dt><dd>{{money(r.expectedNonCash)}}</dd></div>
+  <div><dt>{{t('فرق الكاش','Cash difference')}}</dt><dd>{{money(r.cashDifference)}}</dd></div>
+  <div><dt>{{t('فرق غير النقدي','Non-cash difference')}}</dt><dd>{{money(r.nonCashDifference)}}</dd></div>
+ </dl>
+ <p>{{t('الحالة','Status')}}: <bdi>{{r.status}}</bdi>. {{r.reviewReason}}</p>
+ <fieldset [disabled]="busy()" class="tool-actions"><legend>{{t('العد والمراجعة','Count and review')}}</legend>
+ <label>{{t('الكاش الفعلي','Actual cash')}}<input inputmode="decimal" dir="ltr" [(ngModel)]="actualCash"></label>
+ <label>{{t('غير النقدي الفعلي','Actual non-cash')}}<input inputmode="decimal" dir="ltr" [(ngModel)]="actualNonCash"></label>
+ <label>{{t('ملاحظة العد أو سبب المراجعة','Count note or review reason')}}<input maxlength="255" [(ngModel)]="reason"></label>
+ <button type="button" class="button primary" (click)="count()" [disabled]="!actualCash.trim()||!actualNonCash.trim()">{{t('سجّل العد','Record count')}}</button>
+ <button type="button" class="button outline" (click)="closeReview()" [disabled]="!reason.trim()||r.reportedCash==null||!roles()">{{t('اعتمد المراجعة','Record review')}}</button>
+ </fieldset>
+ }
+</section>
+<section class="surface operation-box">
+ <h2>{{t('مدفوعات الموردين','Supplier payments')}}</h2>
+ @if(supplierDue()!=null){<p>{{t('المستحق للمورد في الفرع','Supplier balance due for this branch')}}: {{money(supplierDue())}}</p>}
+ @if(!suppliers().length){<button type="button" class="button outline" (click)="loadFinance()" [disabled]="busy()">{{t('تحميل الموردين','Load suppliers')}}</button>}
+ <fieldset class="tool-actions" [disabled]="busy()"><legend>{{t('الدفعة','Payment')}}</legend>
+ <label>{{t('المورد','Supplier')}}<select [attr.aria-label]="t('المورد','Supplier')" [(ngModel)]="supplier" (ngModelChange)="loadPayments()"><option value="">{{t('اختيار','Choose')}}</option>@for(s of suppliers();track s.id){<option [value]="s.id">{{s.nameAr||s.nameEn}}</option>}</select></label>
+ <label>{{t('المبلغ','Amount')}}<input inputmode="decimal" dir="ltr" [(ngModel)]="payAmount"></label>
+ <label>{{t('طريقة الدفع','Method')}}<select [attr.aria-label]="t('طريقة الدفع','Method')" [(ngModel)]="payMethod"><option value="CASH">{{t('نقدي','Cash')}}</option><option value="BANK_TRANSFER">{{t('تحويل بنكي','Bank transfer')}}</option><option value="INSTAPAY">InstaPay</option><option value="WALLET">{{t('محفظة','Wallet')}}</option><option value="CARD">{{t('بطاقة','Card')}}</option></select></label>
+ <label>{{t('مرجع الدفعة','Payment reference')}}<input maxlength="255" [(ngModel)]="payNote"></label>
+ <button type="button" class="button primary" (click)="supplierPay()" [disabled]="!supplier||!payAmount.trim()">{{t('سجّل الدفعة','Post payment')}}</button>
+ </fieldset>
+ @if(payments().length){<div class="scroll-table" tabindex="0"><table>
+ <thead><tr><th>{{t('المبلغ','Amount')}}</th><th>{{t('الطريقة','Method')}}</th><th>{{t('المرجع','Reference')}}</th><th>{{t('التصحيح','Correction')}}</th></tr></thead>
+ <tbody>@for(p of payments();track p.id){<tr><td>{{money(p.amount)}}</td><td>{{p.method}}</td><td>{{p.referenceNote||'—'}}</td><td>@if(roles()&&!p.reversesPaymentId&&!p.reversed){<button type="button" class="button outline small" [disabled]="busy()" (click)="reversalId=p.id;reversalReason=''">{{t('اختار للعكس','Select for reversal')}}</button>}</td></tr>}</tbody></table></div>}
+ @if(reversalId){<fieldset class="tool-actions" [disabled]="busy()"><legend>{{t('تصحيح مع الحفاظ على الأصل','Reverse without deleting')}}</legend>
+ <label>{{t('سبب العكس','Reason')}}<input maxlength="255" [(ngModel)]="reversalReason"></label><button type="button" class="button outline" (click)="reversalId=''">{{t('إلغاء','Cancel')}}</button>
+ <button type="button" class="button primary" (click)="reverse()" [disabled]="!reversalReason.trim()">{{t('اعتماد القيد العكسي','Post reversal')}}</button>
+ </fieldset>}
+</section>
+}

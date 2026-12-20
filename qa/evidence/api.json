@@ -1,0 +1,109 @@
+{
+  "counts": {
+    "PASS": 20,
+    "FAIL": 0,
+    "SKIP": 0
+  },
+  "checks": [
+    {
+      "check": "public readiness probe",
+      "status": "PASS",
+      "details": ""
+    },
+    {
+      "check": "anonymous business access refused",
+      "status": "PASS",
+      "details": ""
+    },
+    {
+      "check": "owner A registration, selection scope, tenant and branch",
+      "status": "PASS",
+      "details": ""
+    },
+    {
+      "check": "owner B separate tenant and branch",
+      "status": "PASS",
+      "details": ""
+    },
+    {
+      "check": "auth login, refresh, logout",
+      "status": "PASS",
+      "details": ""
+    },
+    {
+      "check": "branch and staff-role permissions",
+      "status": "PASS",
+      "details": ""
+    },
+    {
+      "check": "catalog create, Arabic search, barcode lookup",
+      "status": "PASS",
+      "details": ""
+    },
+    {
+      "check": "two synthetic companies cannot see each other",
+      "status": "PASS",
+      "details": ""
+    },
+    {
+      "check": "inventory validation and concurrent duplicate receipt",
+      "status": "PASS",
+      "details": ""
+    },
+    {
+      "check": "atomic transfer and failed transfer rollback",
+      "status": "PASS",
+      "details": ""
+    },
+    {
+      "check": "cashier stock-adjustment refusal",
+      "status": "PASS",
+      "details": ""
+    },
+    {
+      "check": "purchase partial then final receipts and supplier balance",
+      "status": "PASS",
+      "details": ""
+    },
+    {
+      "check": "stock-backed sale and duplicate protection",
+      "status": "PASS",
+      "details": ""
+    },
+    {
+      "check": "partial payment, sales return and stock/receivable math",
+      "status": "PASS",
+      "details": ""
+    },
+    {
+      "check": "purchase and sale tenant separation",
+      "status": "PASS",
+      "details": ""
+    },
+    {
+      "check": "finance branch scope and expected customer cash",
+      "status": "PASS",
+      "details": ""
+    },
+    {
+      "check": "finance assigned manager cannot review, reverse, or access another branch",
+      "status": "PASS",
+      "details": ""
+    },
+    {
+      "check": "finance discrepancy, audit, retry and reviewer handling",
+      "status": "PASS",
+      "details": ""
+    },
+    {
+      "check": "finance supplier cash/electronic FIFO payment and reversible audit",
+      "status": "PASS",
+      "details": ""
+    },
+    {
+      "check": "revoked employee loses access",
+      "status": "PASS",
+      "details": ""
+    }
+  ]
+}

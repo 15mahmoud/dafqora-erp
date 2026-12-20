@@ -1,0 +1,243 @@
+@if (mode() !== 'app') {
+  <main class="entry">
+    <section class="entry-story" aria-labelledby="brand-promise">
+      <div class="brand inverted"><img src="/brand-mark.svg" alt="" width="54" height="54"><span><strong>دفقورا</strong><small>DAFQORA / ERP</small></span></div>
+      <div class="intro">
+        <p class="eyebrow"><i></i> {{t('منظومة تشغيل واحدة','ONE OPERATIONS WORKSPACE')}}</p>
+        <h1 id="brand-promise">{{t('البضاعة والفلوس،','Stock and cash,')}}<br><em>{{t('في نفس الصورة.','one clear picture.')}}</em></h1>
+        <p>{{t('من أمر الشراء لآخر تحصيل: تابع كل حركة، واعرف اللي ناقص وإيه الخطوة اللي بعدها.','From the first purchase order to the last collection. Know what changed, what is pending, and what comes next.')}}</p>
+      </div>
+      <div class="journey" aria-label="Process">
+        <span><b>01</b>{{t('شراء','Buy')}}</span><span><b>02</b>{{t('مخزون','Stock')}}</span><span><b>03</b>{{t('بيع','Sell')}}</span><span><b>04</b>{{t('تحصيل','Collect')}}</span>
+      </div>
+      <div class="story-decoration" aria-hidden="true"><div></div><div></div><div></div><div></div></div>
+      <p class="entry-note">{{t('صُمّمت لفرق تجارة الجملة والتوزيع.','Designed for wholesale and distribution teams.')}}</p>
+    </section>
+    <section class="entry-action">
+      <button class="language switch" type="button" (click)="toggleLanguage()" [attr.aria-label]="t('التبديل للإنجليزية','Switch to Arabic')">{{t('English','العربية')}}</button>
+      <div class="entry-card">
+        <p class="eyebrow"><i></i> {{t('مساحة عمل دفقورا','DAFQORA WORKSPACE')}}</p>
+        <h2>{{mode()==='login'?t('أهلًا بيك','Welcome back'):mode()==='register'?t('أنشئ حسابك','Create your account'):mode()==='tenant'?t('جهّز منشأتك','Set up your company'):t('اختار منشأتك','Choose a company')}}</h2>
+        <p class="muted">{{mode()==='login'?t('سجّل الدخول عشان تتابع شغل النهارده.','Sign in to see what needs attention today.'):mode()==='tenant'?t('هنبدأ بفرع رئيسي تقدر تغيّر اسمه بعدين.','Start with a main branch for your company.'):t('بيانات كل منشأة منفصلة وبتخضع لصلاحياتك.','Each company is separate and access is based on your role.')}}</p>
+        @if(error()){<p class="message danger" role="alert">{{error()}}</p>}
+        <p><a href="/guide/index.html" target="_blank" rel="noopener">{{t('دليل الاستخدام (يفتح في تبويب جديد)','User guide in Arabic (opens in a new tab)')}}</a></p>
+        @if(mode()==='pick'){
+          <div class="tenant-list">
+          @for(tenant of auth()?.tenants??[];track tenant.tenantId){
+            <button class="select-row" type="button" (click)="pick(tenant.tenantId)" [disabled]="busy()"><span>{{party({nameAr:tenant.businessNameAr,nameEn:tenant.businessNameEn})}}</span><span aria-hidden="true">›</span></button>
+          }
+          <button class="button ghost" type="button" (click)="setAuthMode('tenant')" [disabled]="busy()">{{t('منشأة جديدة','New company')}}</button>
+          </div>
+        } @else {
+          <form #authForm="ngForm" (ngSubmit)="submitAuth()">
+            @if(mode()==='login'){<label>{{t('البريد الإلكتروني أو الموبايل','Email or mobile number')}}<input name="identifier" autocomplete="username" placeholder="name@company.com" dir="auto" [(ngModel)]="primary.identifier" required></label>}
+            @if(mode()==='register'){
+             <label>{{t('الاسم الكامل','Full name')}}<input name="fullName" autocomplete="name" [(ngModel)]="primary.fullName" dir="auto" required minlength="2" maxlength="255"></label>
+             <label>{{t('البريد الإلكتروني','Email address')}}<input type="email" name="email" autocomplete="email" [(ngModel)]="primary.email" dir="ltr" required email maxlength="255"></label>
+            }
+            @if(mode()==='login'||mode()==='register'){
+             <label for="pass">{{t('كلمة المرور','Password')}}</label>
+             <div class="input-action"><input id="pass" [type]="reveal()?'text':'password'" name="password" [autocomplete]="mode()==='login'?'current-password':'new-password'" [(ngModel)]="primary.password" dir="ltr" required [minlength]="mode()==='register'?8:1" maxlength="100"><button type="button" (click)="reveal.set(!reveal())" [attr.aria-pressed]="reveal()">{{reveal()?t('إخفاء','Hide'):t('إظهار','Show')}}</button></div>
+            }
+            @if(mode()==='tenant'){
+              <label>{{t('اسم المنشأة بالعربية','Company name in Arabic')}}<input name="businessNameAr" [(ngModel)]="primary.businessNameAr" dir="auto" maxlength="255" required></label>
+              <label>{{t('الاسم بالإنجليزية','Company name in English')}} <span class="muted">({{t('اختياري','optional')}})</span><input name="businessNameEn" [(ngModel)]="primary.businessNameEn" dir="auto" maxlength="255"></label>
+              <label>{{t('اسم الفرع الرئيسي','Main branch name')}} <span class="muted">({{t('اختياري','optional')}})</span><input name="mainBranchNameAr" [(ngModel)]="primary.mainBranchNameAr" dir="auto" maxlength="255"></label>
+            }
+            <button class="button primary full" type="submit" [disabled]="busy()||!authForm.valid">{{busy()?t('لحظة…','Working…'):mode()==='login'?t('دخول مساحة العمل','Sign in to workspace'):mode()==='register'?t('إنشاء الحساب','Create account'):t('إنشاء المنشأة','Create company')}} <span aria-hidden="true">↗</span></button>
+          </form>
+          @if(mode()==='login'||mode()==='register'){<button class="text-action" type="button" (click)="setAuthMode(mode()==='login'?'register':'login')">{{mode()==='login'?t('أول مرة؟ اعمل حساب','New here? Create an account'):t('عندك حساب؟ سجّل دخول','Already have an account? Sign in')}}</button>}
+          @if(mode()==='tenant'){<button class="text-action" type="button" (click)="leave()">{{t('تسجيل الخروج','Sign out')}}</button>}
+        }
+      </div>
+    </section>
+  </main>
+} @else {
+  <a href="#workspace-start" class="skip-link">{{t('انتقل للمحتوى','Skip to content')}}</a>
+  <div class="workspace" [attr.inert]="editor?'':null">
+    @if(menu()){<button type="button" class="nav-overlay" (click)="menu.set(false)" [attr.aria-label]="t('إغلاق القائمة','Close menu')"></button>}
+    <aside class="rail" [class.open]="menu()">
+      <div class="brand inverted"><img src="/brand-mark.svg" alt="" width="44" height="44"><span><strong>دفقورا</strong><small>DAFQORA / ERP</small></span></div>
+      <div class="rail-business"><span class="initial">{{business().slice(0,1)}}</span><span><strong>{{business()}}</strong><small>{{t('منشأتك','Your company')}}</small></span></div>
+      <nav aria-label="Workspace navigation">
+        <p class="nav-caption">{{t('مساحة التشغيل','WORKSPACE')}}</p>
+        @for(item of visibleNav();track item.key){
+          <button type="button" [class.current]="view()===item.key" [attr.aria-current]="view()===item.key?'page':null" (click)="navigate(item.key)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="item.icon"></path></svg>
+            <span>{{t(item.ar,item.en)}}</span>
+          </button>
+        }
+      </nav>
+      <div class="rail-bottom">
+        @if(auth()?.tenants && auth()!.tenants.length>1){<button class="button rail-button" type="button" (click)="setAuthMode('pick')">{{t('تبديل المنشأة','Switch company')}}</button>}
+        <div class="account"><span class="avatar">{{auth()?.user?.fullName?.slice(0,1)}}</span><span><strong>{{auth()?.user?.fullName}}</strong><small>{{role()}}</small></span><button type="button" class="icon-button" (click)="leave()" [disabled]="busy()" [attr.aria-label]="t('تسجيل الخروج','Sign out')" [title]="t('تسجيل الخروج','Sign out')">↗</button></div>
+      </div>
+    </aside>
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="top-left"><button class="button menu-button" type="button" (click)="toggleMenu()" [attr.aria-expanded]="menu()" [attr.aria-label]="t('القائمة','Menu')">☰</button><span class="top-context">{{t('مساحة العمل','Workspace')}}</span><span aria-hidden="true">/</span><strong>{{t(navItem().ar,navItem().en)}}</strong></div>
+        <div class="top-right">
+          <label class="branch-control"><span>{{t('الفرع','Branch')}}</span><select [ngModel]="branchId()" (ngModelChange)="setBranch($event)" [disabled]="busy()" [attr.aria-label]="t('اختيار الفرع','Select branch')">@for(b of branches();track b.id){@if(b.active){<option [value]="b.id">{{party(b)}}</option>}}</select></label>
+          <button class="button outline" type="button" (click)="toggleLanguage()" [attr.aria-label]="t('التبديل للإنجليزية','Switch to Arabic')">{{t('EN','عربي')}}</button>
+        </div>
+      </header>
+      <main class="content" id="workspace-start" tabindex="-1">
+        @if (notice()) {<p class="message success" role="status">{{notice()}}</p>}
+        @if (error()) {<p class="message danger" role="alert">{{error()}}</p>}
+        @if (failed().size) {<div class="message warning" role="status"><span>{{t('في بيانات مش متاحة الآن. الأرقام الناقصة مش أصفار. راجع الفرع أو الصلاحيات وحاول تاني.','Some data is unavailable. Missing values are not zero. Check the branch or permissions and retry.')}}</span><button type="button" class="button outline small" (click)="load()">{{t('إعادة التحميل','Retry')}}</button></div>}
+        @if (view()==='home') {
+          <section class="overview-hero">
+            <div><p class="eyebrow"><i></i> {{today()}}</p><h1>{{t('نظرة على شغل النهارده','Today’s operations')}}</h1><p>{{t('من التوريد للتحصيل. كل استثناء ليه خطوة واضحة.','From receiving to collections. Every exception has a next step.')}}</p></div>
+            <button class="button light" type="button" (click)="load()" [disabled]="loading()">{{t('حدّث البيانات','Refresh data')}} <span aria-hidden="true">↻</span></button>
+            <div class="hero-tracks" aria-hidden="true"><i></i><i></i><i></i></div>
+          </section>
+          <section class="metrics" [attr.aria-label]="t('ملخص العمليات','Operations summary')">
+             <article><span>{{t('مستندات البيع اليوم','Sales posted today')}}</span><strong>{{loading()||failed().has('sell')?'—':qty(todays().length)}}</strong><small>{{t('من السجلات المحمّلة للفرع','From loaded branch records')}}</small></article>
+             <article><span>{{t('أوامر شراء مفتوحة','Open purchase orders')}}</span><strong>{{loading()||failed().has('buy')?'—':qty(openBuys().length)}}</strong><small>{{t('مفتوحة أو استلام جزئي','Awaiting or partially received')}}</small></article>
+             <article><span>{{t('أصناف منخفضة الرصيد','Low-stock products')}}</span><strong>{{loading()||failed().has('stock')?'—':qty(lowStock().length)}}</strong><small>{{t('حسب حد التنبيه لكل صنف','Based on product thresholds')}}</small></article>
+             <article><span>{{t('أصناف في الكتالوج','Catalog products')}}</span><strong>{{loading()||failed().has('catalog')?'—':qty(productTotal())}}</strong><small>{{t('إجمالي الأصناف المُسجّلة','Total recorded products')}}</small></article>
+          </section>
+          <section class="workset">
+            <div class="surface queue">
+             <div class="section-head"><div><p class="eyebrow"><i></i>{{t('خطوتك التالية','THE NEXT ACTION')}}</p><h2>{{t('اللي محتاج متابعة','Needs attention')}}</h2></div><span class="tag">{{t('متابعة الفرع','Branch watch')}}</span></div>
+             @for(card of alerts();track card.key){
+              <button class="queue-row" type="button" (click)="navigate(card.key)">
+                <span class="queue-icon" [class]="'queue-icon '+card.tone" aria-hidden="true">↗</span><span><strong>{{t(card.ar,card.en)}}</strong><small>{{t(card.descAr,card.descEn)}}</small></span><b>{{loading()||failed().has(card.key)?'—':qty(card.count)}}</b>
+              </button>
+             }
+            </div>
+            <div class="surface quick">
+              <p class="eyebrow"><i></i>{{t('ابدأ من هنا','START HERE')}}</p><h2>{{t('تنفيذ سريع','Quick actions')}}</h2>
+              @if(manages()){<button type="button" class="button primary" (click)="navigate('buy');openEditor('purchase')">{{t('أمر شراء جديد','New purchase order')}} <span aria-hidden="true">+</span></button>}
+              @if(sells()){<button type="button" class="button outline" (click)="navigate('sell');openEditor('sale')">{{t('سجّل بيع','Post a sale')}} <span aria-hidden="true">↗</span></button>}
+              <button type="button" class="button outline" (click)="navigate('stock')">{{t('اعرض المخزون','View inventory')}} <span aria-hidden="true">↗</span></button>
+              <p class="muted">{{t('راجع المستند المصدر قبل اعتماد أي تعديل على الأرصدة.','Review the source document before changing any balances.')}}</p>
+            </div>
+          </section>
+        } @else {
+         <div class="page-head">
+          <div><p class="eyebrow"><i></i>{{t('إدارة العمليات','OPERATIONS')}}</p><h1>{{t(navItem().ar,navItem().en)}}</h1><p>{{party(branch())}}</p></div>
+          <div class="page-actions">
+            @if(view()==='catalog'&&manages()){<button class="button outline" type="button" (click)="openEditor('category')">{{t('تصنيف جديد','New category')}}</button><button class="button primary" type="button" (click)="openEditor('product')">{{t('صنف جديد','New product')}} +</button>}
+            @if(view()==='stock'&&stocks()){<button class="button outline" type="button" (click)="openEditor('transfer')">{{t('تحويل','Transfer')}}</button>@if(manages()){<button class="button outline" type="button" (click)="openEditor('adjust')">{{t('جرد','Adjust')}}</button>}<button class="button outline" type="button" (click)="openEditor('stockOut')">{{t('صرف','Issue')}}</button><button class="button primary" type="button" (click)="openEditor('stockIn')">{{t('استلام يدوي','Manual receipt')}} +</button>}
+            @if(view()==='buy'&&manages()){<button class="button outline" type="button" (click)="openEditor('supplier')">{{t('مورد جديد','New supplier')}}</button><button class="button primary" type="button" (click)="openEditor('purchase')">{{t('أمر شراء','Purchase order')}} +</button>}
+            @if(view()==='sell'&&sells()){@if(manages()){<button class="button outline" type="button" (click)="openEditor('customer')">{{t('عميل جديد','New customer')}}</button>}<button class="button primary" type="button" (click)="openEditor('sale')">{{t('تسجيل بيع','Post sale')}} +</button>}
+            @if(view()==='settings'&&owned()){<button class="button primary" type="button" (click)="openEditor('branch')">{{t('فرع جديد','New branch')}} +</button>}
+          </div>
+         </div>
+         @if(loading()){<p class="load" role="status">{{t('بنحمّل البيانات…','Loading records…')}}</p>}
+         @if(view()==='catalog'){
+          <section class="surface records">
+           <div class="toolbar"><label class="search"><span aria-hidden="true">⌕</span><input [ngModel]="filter()" (ngModelChange)="setFilter($event)" [placeholder]="t('ابحث بالكود أو الاسم','Search by SKU or name')" [attr.aria-label]="t('بحث الأصناف','Search catalog')"></label><span class="tag">{{qty(productTotal())}} {{t('صنف','items')}}</span></div>
+           @if(products().length){<div class="scroll-table" tabindex="0" [attr.aria-label]="t('جدول الأصناف','Products table')"><table><thead><tr><th>{{t('الصنف','Product')}}</th><th>SKU</th><th>{{t('الوحدة','Unit')}}</th><th>{{t('سعر البيع','Sell price')}}</th><th>{{t('الحالة','Status')}}</th><th>{{t('إدارة','Actions')}}</th></tr></thead><tbody>
+             @for(r of products();track r.id){<tr><td><strong>{{party(r)}}</strong><small>{{r.categoryNameAr||'—'}}</small></td><td><bdi>{{r.sku}}</bdi></td><td>{{unit(r.unitOfMeasure)}}</td><td class="num">{{money(r.sellingPrice)}}</td><td><span class="tag" [class.ok]="r.active">{{r.active?t('نشط','Active'):t('متوقف','Inactive')}}</span></td><td>@if(manages()){<button class="button outline small" type="button" (click)="openEditor('product',r)">{{t('تعديل','Edit')}}</button>}</td></tr>}
+            </tbody></table></div>
+            <div class="pagination"><button class="button outline small" type="button" (click)="changePage(-1)" [disabled]="page()===0">{{t('السابق','Previous')}}</button><span>{{qty(page()+1)}} / {{qty(MathMaxPage(productTotal()))}}</span><button class="button outline small" type="button" (click)="changePage(1)" [disabled]="(page()+1)*20>=productTotal()">{{t('التالي','Next')}}</button></div>
+           } @else if(!loading()){<div class="empty"><strong>{{t('مفيش أصناف للعرض','No matching items')}}</strong><p>{{t('جرّب كلمة تانية أو أضف أول صنف.','Try a different search or add your first product.')}}</p></div>}
+          </section>
+          @if(manages()){
+            <section class="surface import-card"><div class="section-head"><div><p class="eyebrow"><i></i>{{t('قبل نقل بياناتك','BEFORE MIGRATION')}}</p><h2>{{t('معاينة ملف الأصناف','Catalog file preview')}}</h2><p>{{t('المعاينة لا تغيّر البيانات. بعد مراجعة الملف، الاعتماد يحفظ كل الصفوف أو يرفض العملية بالكامل.','Preview never changes your data. After review, the server either saves every row or rejects the whole import.')}}</p></div><button class="button outline" type="button" (click)="downloadSample()">{{t('قالب CSV','CSV template')}}</button></div>
+            <label class="file-drop">{{t('اختار ملف CSV للمعاينة','Choose a CSV to preview')}}<input type="file" accept=".csv,text/csv" (change)="prepareCsv($event)"></label>
+            @if(previewIssue()){<p class="message warning" role="alert">{{previewIssue()}}</p>}
+            @if(preview();as rows){<div class="toolbar"><p class="muted">{{qty(rows.length)}} {{t('صف في المعاينة؛ الخادم يتحقق من كل الأكواد قبل الكتابة.','rows in preview; the server checks all SKUs before writing.')}}</p><button class="button primary" type="button" [disabled]="busy()||!canImport()" (click)="commitImport()">{{t('اعتماد استيراد الأصناف','Commit catalog import')}}</button></div><div class="scroll-table"><table><thead><tr><th>{{t('السطر','Row')}}</th><th>SKU</th><th>{{t('الصنف','Product')}}</th><th>{{t('الفحص','Validation')}}</th></tr></thead><tbody>@for(x of rows;track x.line){<tr><td>{{qty(x.line)}}</td><td><bdi>{{x.sku}}</bdi></td><td>{{x.nameAr}}</td><td>@if(x.issues.length){@for(code of x.issues;track code){<span class="tag warn">{{issueText(code)}}</span> }}@else{<span class="tag ok">{{t('صالح مبدئيًا','Preview valid')}}</span>}</td></tr>}</tbody></table></div>}
+            </section>
+          }
+         }
+         @if(view()==='stock'){
+          <section class="surface records">
+           <div class="toolbar"><div class="segments" aria-label="Inventory views"><button type="button" (click)="selectStockTab('balances')" [attr.aria-pressed]="stockTab()==='balances'">{{t('الأرصدة','Balances')}}</button><button type="button" (click)="selectStockTab('movements')" [attr.aria-pressed]="stockTab()==='movements'">{{t('سجل الحركات','Movement ledger')}}</button></div><label class="search"><span aria-hidden="true">⌕</span><input [ngModel]="filter()" (ngModelChange)="setFilter($event)" [placeholder]="t('ابحث في السجل','Find a record')" [attr.aria-label]="t('بحث المخزون','Search inventory')"></label></div>
+           @if(stockTab()==='balances'){
+            @if(filteredStock().length){<div class="scroll-table" tabindex="0"><table><thead><tr><th>{{t('الصنف','Product')}}</th><th>SKU</th><th>{{t('الرصيد الفعلي','On hand')}}</th><th>{{t('حد التنبيه','Threshold')}}</th><th>{{t('الحالة','Status')}}</th></tr></thead><tbody>@for(x of filteredStock();track x.productId){<tr><td><strong>{{x.productNameAr}}</strong></td><td><bdi>{{x.sku}}</bdi></td><td>{{qty(x.quantityOnHand)}}</td><td>{{qty(x.minStockThreshold)}}</td><td><span class="tag" [class.warn]="x.lowStock">{{x.lowStock?t('رصيد منخفض','Low stock'):t('متاح','Available')}}</span></td></tr>}</tbody></table></div>}@else if(!loading()){<div class="empty"><strong>{{t('مفيش أرصدة ظاهرة','No balances shown')}}</strong><p>{{t('بعد الاستلام أول حركة هتظهر هنا.','Stock appears after the first receipt is posted.')}}</p></div>}
+           } @else {
+            @if(filteredMovement().length){<div class="scroll-table" tabindex="0"><table><thead><tr><th>{{t('الصنف','Product')}}</th><th>{{t('الحركة','Movement')}}</th><th>{{t('التغير','Change')}}</th><th>{{t('الرصيد بعد الحركة','Balance after')}}</th><th>{{t('التاريخ','Date')}}</th></tr></thead><tbody>@for(x of filteredMovement();track x.id){<tr><td><strong>{{x.productNameAr}}</strong><small>{{x.notes}}</small></td><td>{{status(x.movementType)}}</td><td>{{qty(x.quantityDelta)}}</td><td>{{qty(x.balanceAfter)}}</td><td>{{shortDate(x.createdAt)}}</td></tr>}</tbody></table></div>}@else if(!loading()){<div class="empty"><strong>{{t('مفيش حركات للعرض','No matching movements')}}</strong></div>}
+            <div class="pagination"><button class="button outline small" type="button" (click)="changeStockPage(-1)" [disabled]="stockPage()===0">{{t('السابق','Previous')}}</button><span>{{qty(stockPage()+1)}} / {{qty(MathMaxPage(stockTotal()))}}</span><button class="button outline small" type="button" (click)="changeStockPage(1)" [disabled]="(stockPage()+1)*20>=stockTotal()">{{t('التالي','Next')}}</button></div>
+           }
+          </section>
+         }
+         @if(view()==='buy'){
+          <section class="surface records">
+           <div class="toolbar"><label class="search"><span aria-hidden="true">⌕</span><input [ngModel]="filter()" (ngModelChange)="setFilter($event)" [placeholder]="t('رقم الأمر أو المورد','Order or supplier')" [attr.aria-label]="t('بحث المشتريات','Search purchases')"></label><span class="tag">{{qty(openBuys().length)}} {{t('مفتوح','open')}}</span></div>
+           @if(filteredBuy().length){<div class="scroll-table" tabindex="0"><table><thead><tr><th>{{t('الأمر','Order')}}</th><th>{{t('المورد','Supplier')}}</th><th>{{t('المطلوب','Ordered')}}</th><th>{{t('تم استلامه','Received')}}</th><th>{{t('الحالة','Status')}}</th><th>{{t('الإجراء','Action')}}</th></tr></thead><tbody>@for(p of filteredBuy();track p.id){<tr><td><strong><bdi>{{p.orderNumber}}</bdi></strong><small>{{shortDate(p.createdAt)}}</small></td><td>{{p.supplierName}}</td><td class="num">{{money(p.orderedTotal)}}</td><td class="num">{{money(p.receivedTotal)}}</td><td><span class="tag" [class.warn]="p.status==='PARTIAL'" [class.ok]="p.status==='RECEIVED'">{{status(p.status)}}</span></td><td><button class="button outline small" type="button" (click)="showPurchase(p)">{{t('تفاصيل','Details')}}</button></td></tr>}</tbody></table></div>}@else if(!loading()){<div class="empty"><strong>{{t('مفيش أوامر للعرض','No matching purchase orders')}}</strong><p>{{t('سجّل مورد ثم أنشئ أمر شراء للفرع.','Add a supplier and create the first branch purchase order.')}}</p></div>}
+          </section>
+          @if(selectedPurchase();as p){<section class="surface detail"><div class="section-head"><div><p class="eyebrow">{{t('تتبع المستند','DOCUMENT TRACK')}}</p><h2><bdi>{{p.orderNumber}}</bdi></h2><p>{{p.supplierName}} · {{status(p.status)}}</p></div><div class="page-actions">@if(p.status!=='RECEIVED'&&stocks()){<button class="button primary" type="button" (click)="openEditor('receive')">{{t('تسجيل استلام','Record receipt')}}</button>}<button class="button outline" type="button" (click)="selectedPurchase.set(null)">{{t('إغلاق','Close')}}</button></div></div>
+          <div class="scroll-table"><table><thead><tr><th>{{t('الصنف','Product')}}</th><th>{{t('المطلوب','Ordered')}}</th><th>{{t('استلمنا','Received')}}</th><th>{{t('تكلفة الوحدة','Unit cost')}}</th></tr></thead><tbody>@for(line of p.lines;track line.id){<tr><td>{{line.productName}}</td><td>{{qty(line.quantity)}}</td><td>{{qty(line.receivedQuantity)}}</td><td class="num">{{money(line.unitCost)}}</td></tr>}</tbody></table></div>
+          @if(p.receipts?.length){<h3>{{t('إيصالات الاستلام','Receipts')}}</h3>@for(r of p.receipts;track r.id){<p class="document-line"><bdi>{{r.invoiceNumber}}</bdi> <span>{{shortDate(r.createdAt)}}</span><strong>{{money(r.totalAmount)}}</strong></p>}}
+          </section>}
+         }
+         @if(view()==='sell'){
+          <section class="surface records">
+           <div class="toolbar"><label class="search"><span aria-hidden="true">⌕</span><input [ngModel]="filter()" (ngModelChange)="setFilter($event)" [placeholder]="t('المستند أو العميل','Document or customer')" [attr.aria-label]="t('بحث المبيعات','Search sales')"></label><span class="tag">{{qty(dueSales().length)}} {{t('رصيد مستحق','with balance')}}</span></div>
+           @if(filteredSell().length){<div class="scroll-table" tabindex="0"><table><thead><tr><th>{{t('المستند','Document')}}</th><th>{{t('العميل','Customer')}}</th><th>{{t('الإجمالي','Total')}}</th><th>{{t('اتحصّل','Collected')}}</th><th>{{t('المتبقي','Due')}}</th><th>{{t('الإجراء','Action')}}</th></tr></thead><tbody>@for(s of filteredSell();track s.id){<tr><td><strong><bdi>{{s.documentNumber}}</bdi></strong><small>{{shortDate(s.createdAt)}}</small></td><td>{{s.customerName}}</td><td class="num">{{money(s.totalAmount)}}</td><td class="num">{{money(s.paidAmount)}}</td><td class="num"><strong>{{money(s.dueAmount)}}</strong></td><td><button class="button outline small" type="button" (click)="showSale(s)">{{t('تفاصيل','Details')}}</button></td></tr>}</tbody></table></div>}@else if(!loading()){<div class="empty"><strong>{{t('مفيش مبيعات للعرض','No matching sales')}}</strong><p>{{t('سجّل عميل عشان تضيف وتسلم أول طلب.','Add a customer to post your first delivered sale.')}}</p></div>}
+          </section>
+          @if(selectedSale();as s){<section class="surface detail"><div class="section-head"><div><p class="eyebrow">{{t('تتبع المستند','DOCUMENT TRACK')}}</p><h2><bdi>{{s.documentNumber}}</bdi></h2><p>{{s.customerName}} · {{t('المتبقي','Due')}} {{money(s.dueAmount)}} · {{t('المرتجع','Returned')}} {{money(s.returnedAmount)}}</p></div><div class="page-actions">@if(sells()&&positive(s.dueAmount)){<button class="button primary" type="button" (click)="openEditor('payment')">{{t('تسجيل تحصيل','Record collection')}}</button>}@if(manages()&&returnable(s)){<button class="button outline" type="button" (click)="openEditor('return')">{{t('مرتجع بيع','Return items')}}</button>}<button class="button outline" type="button" (click)="selectedSale.set(null)">{{t('إغلاق','Close')}}</button></div></div><div class="scroll-table"><table><thead><tr><th>{{t('الصنف','Product')}}</th><th>{{t('الكمية','Quantity')}}</th><th>{{t('مرتجع','Returned')}}</th><th>{{t('الإجمالي','Line total')}}</th></tr></thead><tbody>@for(line of s.items;track line.id){<tr><td>{{line.productName}}</td><td>{{qty(line.quantity)}}</td><td>{{qty(line.returnedQuantity)}}</td><td class="num">{{money(line.lineTotal)}}</td></tr>}</tbody></table></div></section>}
+         }
+         @if(view()==='cycle'&&stocks()&&branchId()){
+           <app-cycle-desk [api]="api" [branchId]="branchId()" [language]="language()" [approver]="manages()" (posted)="load()"/>
+         }
+         @if(view()==='opening'&&owned()&&branchId()){
+           <app-wholesale-tools [api]="api" [branchId]="branchId()" [language]="language()" [currency]="tenant()?.currency||'EGP'" [roles]="owned()" mode="opening"/>
+         }
+         @if(view()==='finance'&&manages()&&branchId()){
+           <app-wholesale-tools [api]="api" [branchId]="branchId()" [language]="language()" [currency]="tenant()?.currency||'EGP'" [roles]="owned()" mode="finance"/>
+         }
+         @if(view()==='deliveries'&&sells()&&branchId()){
+           <app-delivery-desk [api]="api" [branchId]="branchId()" [language]="language()" [currency]="tenant()?.currency||'EGP'" [manager]="manages()" [owner]="owned()"/>
+         }
+         @if(view()==='settings'){
+          <section class="surface records"><div class="toolbar"><strong>{{business()}}</strong><span class="tag">{{role()}}</span></div>
+            <div class="scroll-table"><table><thead><tr><th>{{t('الفرع','Branch')}}</th><th>{{t('الكود','Code')}}</th><th>{{t('الحالة','Status')}}</th></tr></thead><tbody>@for(b of branches();track b.id){<tr><td><strong>{{party(b)}}</strong>@if(b.mainBranch){<small>{{t('الفرع الرئيسي','Main branch')}}</small>}</td><td><bdi>{{b.code}}</bdi></td><td><span class="tag" [class.ok]="b.active">{{b.active?t('نشط','Active'):t('متوقف','Inactive')}}</span></td></tr>}</tbody></table></div>
+          </section>
+         }
+        }
+        @if(view()==='settings'&&owned()&&branchId()){
+         <section class="surface operation-box">
+          <h2>{{t('نزّل نسخة من بيانات الفرع','Export branch data')}}</h2>
+          <p>{{t('ملف JSON للأصناف والأرصدة وحركات الفرع من التاريخ المحدد. ده مش نسخة احتياطية كاملة، وممكن يحتوي على بيانات عملك الخاصة.','A JSON snapshot of the catalog, balances and branch movements from the selected date. It is not a full backup and contains private business data.')}}</p>
+          <div class="tool-actions"><label>{{t('الحركات من تاريخ','Movements from')}}<input type="date" [(ngModel)]="exportFrom" [disabled]="busy()"></label><button class="button outline" type="button" [disabled]="busy()||!exportFrom" (click)="exportOperations()">{{t('تنزيل بيانات الفرع','Download branch extract')}}</button></div>
+         </section>
+        }
+        <footer class="workspace-foot"><span>DAFQORA / ERP</span><a href="/guide/index.html" target="_blank" rel="noopener">{{t('دليل الاستخدام (تبويب جديد)','User guide in Arabic (new tab)')}}</a><span>{{t('كل حركة لها مستند.','Every movement has a record.')}}</span></footer>
+      </main>
+    </div>
+  </div>
+}
+@if(editor){
+ <section class="dialog-layer" role="presentation">
+  <article class="side-editor" role="dialog" aria-modal="true" aria-labelledby="editor-title" (keydown)="trapFocus($event)">
+    <header class="editor-head"><div><p class="eyebrow"><i></i>{{t('عملية جديدة','OPERATION')}}</p><h2 tabindex="-1" id="editor-title">{{editorTitle()}}</h2></div><button class="button outline square" type="button" (click)="closeEditor()" [disabled]="busy()" [attr.aria-label]="t('إغلاق','Close')">×</button></header>
+    <form #editorForm="ngForm" (ngSubmit)="saveEditor()">
+     @if(formError()){<p role="alert" class="message danger">{{formError()}}</p>}
+     @if(editor==='sale'){<p class="message warning">{{t('هيتسجل البيع وتسليم كل الكمية مرة واحدة. سجّل التحصيل بعد الحفظ.','Posts the sale and delivers all quantities together. Record payment after saving.')}}</p>}
+     @if(editor==='stockIn'){<p class="message warning">{{t('ده استلام مخزون يدوي، مش فاتورة مشتريات أو مستحق مورد.','This adjusts inventory only. It does not create a supplier payable.')}}</p>}
+     @for(f of fields();track f.key){<label [class.checkbox]="f.type==='check'">
+       @if(f.type==='check'){<input type="checkbox" [name]="f.key" [attr.name]="f.key" [(ngModel)]="values[f.key]">}
+       <span>{{t(f.ar,f.en)}} @if(f.required){<span class="require" aria-hidden="true">*</span>}</span>
+       @if(f.type==='select'){
+        <select [name]="f.key" [attr.name]="f.key" [(ngModel)]="values[f.key]" [required]="f.required??false"><option value="">{{t('اختار','Select')}}</option>@for(o of f.opts??[];track o.value){<option [value]="o.value">{{o.label}}</option>}</select>
+       } @else if(f.type!=='check'){
+        <input [type]="f.type==='number'?'text':f.type||'text'" [attr.inputmode]="f.type==='number'?'decimal':null" [attr.pattern]="f.type==='number'?'[0-9]+([.][0-9]{1,4})?':null" [name]="f.key" [attr.name]="f.key" [(ngModel)]="values[f.key]" [required]="f.required??false" [attr.min]="f.min??null" [attr.max]="f.type==='number'&&f.max!==undefined?f.max:null" [attr.maxlength]="f.type!=='number'?f.max??null:null" [attr.step]="f.step??null" [dir]="f.type==='number'||f.type==='email'?'ltr':'auto'">
+       }
+     </label>}
+     @if(['purchase','sale','stockIn','stockOut','adjust','transfer'].includes(editor)){
+      <label>{{t('بحث عن الصنف بالاسم أو الكود','Find a product by name or SKU')}}<input name="pickerQuery" ngModel (ngModelChange)="loadPicker($event)" [placeholder]="t('بحث في الأصناف النشطة','Search active items')" autocomplete="off"></label>
+      @if(pickerInfo()){<p class="muted">{{pickerInfo()}}</p>}
+     }
+     @if(editor==='sale'||editor==='purchase'){
+      <div class="section-head line-section"><h3>{{t('الأصناف','Line items')}}</h3><button type="button" class="button outline small" (click)="addLine()">{{t('بند جديد','Add line')}} +</button></div>
+      @for(l of lines;track l;let i=$index){<div class="line-editor">
+        <label>{{t('الصنف','Product')}}<select [name]="'pn'+i" [attr.name]="'pn'+i" [ngModel]="l.productId" (ngModelChange)="setLineProduct(l,$event)" required><option value="">{{t('اختار','Select')}}</option>@for(x of picker();track x.id){<option [value]="x.id">{{x.sku}} · {{party(x)}}</option>}</select></label>
+        <div class="two-fields"><label>{{t('الكمية','Quantity')}}<input [name]="'qn'+i" [attr.name]="'qn'+i" [(ngModel)]="l.quantity" type="text" dir="ltr" inputmode="decimal" pattern="[0-9]+([.][0-9]{1,4})?" required></label>
+        @if(editor==='purchase'){<label>{{t('تكلفة الوحدة','Unit cost')}}<input [name]="'c'+i" [attr.name]="'c'+i" [(ngModel)]="l.unitCost" type="text" dir="ltr" inputmode="decimal" pattern="[0-9]+([.][0-9]{1,4})?" required></label>}@else{<label>{{t('سعر الوحدة','Unit price')}}<input [name]="'p'+i" [attr.name]="'p'+i" [(ngModel)]="l.unitPrice" [readonly]="!manages()" type="text" dir="ltr" inputmode="decimal" pattern="[0-9]+([.][0-9]{1,4})?" required></label>}</div>
+        @if(editor==='purchase'){<label>{{t('الضريبة (%)','Tax rate (%)')}}<input [name]="'tax'+i" [attr.name]="'tax'+i" [(ngModel)]="l.taxRate" type="text" dir="ltr" inputmode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" required></label>}
+        @if(lines.length>1){<button class="text-action" type="button" (click)="removeLine(i)">{{t('حذف البند','Remove line')}}</button>}
+      </div>}
+     }
+     @if(editor==='receive'||editor==='return'){
+      <h3>{{t('الكميات','Quantities')}}</h3><p class="muted">{{t('سيب الكمية فاضية لو البند مش في العملية دي.','Leave quantities blank for items not included.')}}</p>
+      @for(l of lines;track l.lineId;let i=$index){<label>{{l.label}} · {{t('المتاح','Available')}} {{qty(l.max??0)}}<input type="text" dir="ltr" inputmode="decimal" pattern="[0-9]+([.][0-9]{1,4})?" [name]="'q'+i" [attr.name]="'q'+i" [(ngModel)]="l.quantity"></label>}
+     }
+     <div class="editor-save"><button type="button" class="button outline" (click)="closeEditor()" [disabled]="busy()">{{t('إلغاء','Cancel')}}</button><button class="button primary" type="submit" [disabled]="busy()||!editorForm.valid">{{busy()?t('جاري الحفظ…','Saving…'):t('اعتماد العملية','Save operation')}} ↗</button></div>
+    </form>
+  </article>
+ </section>
+}

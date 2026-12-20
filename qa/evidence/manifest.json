@@ -1,0 +1,9 @@
+{
+  "backendJarSha256": "b28f07e47a264dc165aea51e22bde68685f382ba314188083e96b107f3f5d772",
+  "frontendEntry": "main-JZJJR4FP.js",
+  "frontendEntrySha256": "b9ace2857e00b897dfacaa5218c8338d0d1b7e4237c1d8fcb870a3d8ad7454dc",
+  "frontendUnitTests": 6,
+  "flywayFrom": 11,
+  "flywayTo": 17,
+  "deployment": "local test only"
+}

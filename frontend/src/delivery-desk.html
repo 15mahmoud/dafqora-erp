@@ -1,0 +1,61 @@
+@if(error()){<p class="message danger" role="alert">{{error()}}</p>}
+@if(done()){<p class="message success" role="status">{{done()}}</p>}
+@if(busy()){<p class="load" role="status">{{t('جارٍ تنفيذ الطلب…','Working…')}}</p>}
+<section class="surface operation-box">
+<h2>{{t('طلبات تتسلّم على دفعات','Orders with staged delivery')}}</h2>
+<p>{{t('الأوردر مش حركة مخزون. اللي بيتخصم هو اللي اتسلّم بالفعل. سجّل التحصيل من شاشة البيع والتحصيل بعد التسليم.','An order does not issue stock. Only delivered quantities are deducted. Record collections in Sales & collections after delivery.')}}</p>
+<fieldset class="tool-actions" [disabled]="busy()"><legend>{{t('تحديث القائمة','Refresh records')}}</legend>
+<label>{{t('بحث في الأصناف','Search products')}}<input [(ngModel)]="productQuery" placeholder="SKU"></label><button type="button" class="button outline" (click)="reload()">{{t('تحديث النتائج','Refresh results')}}</button>
+</fieldset>
+@if(manager()){
+<details><summary>{{t('ضبط الكرتونة وسعر العميل','Carton size and customer price')}}</summary>
+<fieldset class="tool-actions" [disabled]="busy()"><legend>{{t('إعداد الصنف والسعر','Product and price setup')}}</legend>
+<label>{{t('الصنف','Product')}}<select [attr.aria-label]="t('الصنف','Product')" [(ngModel)]="priceProduct" (ngModelChange)="perCarton='';customerPrice=''"><option value="">{{t('اختيار','Choose')}}</option>@for(p of products();track p.id){<option [value]="p.id">{{p.sku}} · {{p.nameAr||p.nameEn}}</option>}</select></label>
+<label>{{t('العميل','Customer')}}<select [attr.aria-label]="t('العميل','Customer')" [(ngModel)]="priceCustomer" (ngModelChange)="customerPrice=''"><option value="">{{t('اختيار','Choose')}}</option>@for(c of customers();track c.id){<option [value]="c.id">{{c.nameAr||c.nameEn}}</option>}</select></label>
+<button type="button" class="button outline small" (click)="loadPrices()" [disabled]="!priceProduct">{{t('عرض القيم الحالية','Load saved values')}}</button>
+<label>{{t('الوحدات في الكرتونة','Base units per carton')}}<input inputmode="numeric" dir="ltr" [(ngModel)]="perCarton"></label>
+<button type="button" class="button outline small" (click)="savePacking()" [disabled]="!priceProduct||!perCarton.trim()">{{t('حفظ حجم الكرتونة','Save carton size')}}</button>
+<label>{{t('سعر العميل للوحدة الأساسية','Customer base-unit price')}}<input inputmode="decimal" dir="ltr" [(ngModel)]="customerPrice"></label>
+<button type="button" class="button outline small" (click)="savePrice()" [disabled]="!priceProduct||!priceCustomer||!customerPrice.trim()">{{t('حفظ سعر العميل','Save customer price')}}</button>
+</fieldset></details>
+}
+<fieldset class="tool-actions" [disabled]="busy()"><legend>{{t('أوردر جديد','New order')}}</legend>
+<label>{{t('العميل','Customer')}}<select [attr.aria-label]="t('العميل','Customer')" [(ngModel)]="buyer" (ngModelChange)="creditExposure.set(null);creditLimit=''"><option value="">{{t('اختيار','Choose')}}</option>@for(c of customers();track c.id){<option [value]="c.id">{{c.nameAr||c.nameEn}}</option>}</select></label>
+
+<label>{{t('ملاحظات','Notes')}}<input maxlength="255" [(ngModel)]="notes"></label>
+</fieldset>
+@if(manager()){
+<details><summary>{{t('الائتمان والبيع الآجل','Credit and deferred sales')}}</summary>
+ <fieldset class="tool-actions" [disabled]="busy()"><legend>{{t('حد العميل للفرع الحالي','Customer limit in this branch')}}</legend>
+ <button type="button" class="button outline small" (click)="showCredit()" [disabled]="!buyer">{{t('عرض رصيد الائتمان','Load credit exposure')}}</button>
+ @if(creditExposure()!=null){<p>{{t('المبالغ القائمة والطلبات المفتوحة','Existing exposure')}}: {{money(creditExposure())}}</p>}
+ @if(owner()){
+ <label>{{t('الحد، اتركه فاضي لإلغائه','Limit, blank clears it')}}<input inputmode="decimal" dir="ltr" [(ngModel)]="creditLimit"></label>
+ <button type="button" class="button outline small" (click)="saveCredit()" [disabled]="!buyer||creditExposure()==null">{{t('حفظ حد الائتمان','Save credit limit')}}</button>
+ }
+ <label>{{t('سبب استثناء الحد عند الضرورة','Reason for a credit override, if needed')}}<input maxlength="255" [(ngModel)]="overrideReason"></label>
+ </fieldset>
+</details>
+}
+@for(l of lines;track l;let i=$index){
+<fieldset class="tool-actions" [disabled]="busy()"><legend>{{t('سطر','Line')}} {{i+1}}</legend>
+<label>{{t('الصنف','Product')}}<select [attr.aria-label]="t('الصنف','Product')" [(ngModel)]="l.productId"><option value="">{{t('اختيار','Choose')}}</option>@for(p of products();track p.id){<option [value]="p.id">{{p.sku}} · {{p.nameAr||p.nameEn}}</option>}</select></label>
+<label>{{t('الكمية المطلوبة','Ordered quantity')}}<input inputmode="decimal" dir="ltr" [(ngModel)]="l.quantity"></label>
+<label>{{t('وحدة البيع','Selling unit')}}<select [attr.aria-label]="t('وحدة البيع','Selling unit')" [(ngModel)]="l.unit"><option value="PIECE">{{t('الوحدة الأساسية','Base unit')}}</option><option value="CARTON">{{t('كرتونة','Carton')}}</option></select></label>
+@if(manager()){<label>{{t('سعر اختياري لوحدة البيع','Optional selling-unit price')}}<input inputmode="decimal" dir="ltr" [(ngModel)]="l.unitPrice"></label>}
+@if(lines.length>1){<button type="button" class="button outline small" (click)="remove(i)">{{t('حذف السطر','Remove line')}}</button>}
+</fieldset>
+}
+<div class="tool-actions"><button type="button" class="button outline" (click)="add()" [disabled]="busy()||lines.length>=30">{{t('سطر جديد','Add line')}}</button><button type="button" class="button primary" (click)="create()" [disabled]="busy()||!canOrder()">{{t('حفظ أمر البيع','Save order')}}</button></div>
+</section>
+<section class="surface operation-box"><h2>{{t('أوردرات لسه مفتوحة','Open deliveries')}}</h2>
+@if(!orders().length){<p>{{t('مفيش أوامر تسليم مفتوحة في القائمة المحمّلة.','No open deliveries in the loaded list.')}}</p>}
+@for(o of orders();track o.id){<button class="button outline" type="button" [disabled]="busy()" (click)="select(o)"><bdi>{{o.documentNumber}}</bdi> · {{o.customerName}} · {{status(o.deliveryStatus)}}</button>}
+@if(active();as o){
+<h3><bdi>{{o.documentNumber}}</bdi> · {{status(o.deliveryStatus)}}</h3>
+<p>{{t('قيمة الأوردر','Ordered total')}} {{money(o.orderedAmount)}} · {{t('قيمة المسلم','Delivered value')}} {{money(o.totalAmount)}} · {{t('المستحق الآن','Now due')}} {{money(o.dueAmount)}}</p>
+<div class="scroll-table" tabindex="0"><table><thead><tr><th>{{t('الصنف','Product')}}</th><th>{{t('المطلوب بوحدة المخزون','Ordered in base units')}}</th><th>{{t('المسلّم','Delivered')}}</th><th>{{t('الباقي','Remaining')}}</th><th>{{t('تسليم الآن','Deliver now')}}</th></tr></thead>
+<tbody>@for(l of o.items;track l.id){<tr><td>{{l.productName}}</td><td>{{l.quantity}}</td><td>{{l.deliveredQuantity}}</td><td>{{remaining(l)}}</td><td>@if(manager()&&remaining(l)>0){<input type="text" inputmode="decimal" dir="ltr" [disabled]="busy()" [(ngModel)]="quantities[l.id]" [attr.aria-label]="t('تسليم الآن: ','Deliver now: ')+l.productName">}</td></tr>}</tbody></table></div>
+@if(manager()){<button type="button" class="button primary" (click)="deliver(o)" [disabled]="busy()||!canDeliver(o)">{{t('اعتماد الكميات المسلّمة','Post delivered quantities')}}</button>}
+}
+</section>

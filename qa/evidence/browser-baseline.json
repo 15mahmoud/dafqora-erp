@@ -1,0 +1,57 @@
+{
+  "counts": {
+    "PASS": 12,
+    "FAIL": 0,
+    "SKIP": 0
+  },
+  "checks": [
+    {
+      "name": "desktop Arabic entry, brand and English direction",
+      "status": "PASS"
+    },
+    {
+      "name": "owner onboarding through actual browser forms",
+      "status": "PASS"
+    },
+    {
+      "name": "desktop catalog numeric form and Arabic item",
+      "status": "PASS"
+    },
+    {
+      "name": "CSV preview flags multiple invalid fields without writes",
+      "status": "PASS"
+    },
+    {
+      "name": "desktop order and partial receipt forms",
+      "status": "PASS"
+    },
+    {
+      "name": "desktop sale, cash collection and return forms",
+      "status": "PASS"
+    },
+    {
+      "name": "mobile Arabic sign-in, menu and readable narrow dashboard",
+      "status": "PASS"
+    },
+    {
+      "name": "keyboard focus stays inside the catalog editor",
+      "status": "PASS"
+    },
+    {
+      "name": "desktop inventory receipt, balances, and movement ledger",
+      "status": "PASS"
+    },
+    {
+      "name": "desktop branches settings and selector refresh",
+      "status": "PASS"
+    },
+    {
+      "name": "commit a valid CSV through the review and import workflow",
+      "status": "PASS"
+    },
+    {
+      "name": "no uncaught browser JS errors",
+      "status": "PASS"
+    }
+  ]
+}

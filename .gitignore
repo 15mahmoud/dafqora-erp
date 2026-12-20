@@ -1,0 +1,137 @@
+# ==============================================================================
+# BusinessOS Root .gitignore
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. Environment Configurations & Secrets (STRICT - NEVER COMMIT)
+# ------------------------------------------------------------------------------
+*.env
+*.env.*
+!.env.example
+!.env.template
+*.secret
+*.credentials
+*.key
+*.pem
+*.pfx
+*.p12
+*.pkcs12
+*.jks
+*.keystore
+credentials.json
+service-account*.json
+token*.json
+jwt*.key
+
+# ------------------------------------------------------------------------------
+# 2. Operating System Files
+# ------------------------------------------------------------------------------
+[Tt]humbs.db
+[Dd]esktop.ini
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+
+# ------------------------------------------------------------------------------
+# 3. IDEs, Editors & Tooling
+# ------------------------------------------------------------------------------
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# Visual Studio Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.code-workspace
+
+# Antigravity & Agent workspace artifacts
+.antigravity/
+.system_generated/
+
+# Eclipse & NetBeans
+.project
+.classpath
+.settings/
+nbproject/
+nbbuild/
+dist/
+nbdist/
+
+# ------------------------------------------------------------------------------
+# 4. Java & Maven (Backend)
+# ------------------------------------------------------------------------------
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# Compiled classes & packages
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+
+# JVM crash logs
+hs_err_pid*
+replay_pid*
+
+# ------------------------------------------------------------------------------
+# 5. Node.js & Angular (Frontend)
+# ------------------------------------------------------------------------------
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Angular build artifacts & caches
+.angular/
+dist/
+.tmp/
+.sass-cache/
+connect.lock
+coverage/
+.nyc_output/
+
+# Package manager local states
+.pnp/
+.pnp.js
+.yarn/cache/
+.yarn/unplugged/
+.yarn/build-state.yml
+
+# ------------------------------------------------------------------------------
+# 6. Docker & Infrastructure Local Overrides
+# ------------------------------------------------------------------------------
+docker-compose.override.yml
+*.local.yml
+*.local.yaml
+infra/local/data/
+
+# ------------------------------------------------------------------------------
+# 7. Logs & Temporary Files
+# ------------------------------------------------------------------------------
+*.log
+logs/
+*.tmp
+*.temp
+*.bak
+*.swp
+*~
